@@ -18,5 +18,12 @@ Un cerero fundía velas con los nombres de los muertos. La noche en que se apag�
 
 Daño base (Normal; en Difícil x1.5): salto 6 / 8, cera 4, velorio 7, apagón 7. La dureza de armadura ignora 2% de tu protección por punto, hasta 15%.
 
+## Bestiario (1.2)
+| Criatura | Vive en | Mecánica | Ataques base | La mayor suma |
+|---|---|---|---|---|
+| Gusano / Devorador del Augurio | Desierto, badlands, cuevas | Caza por vibración: agáchate | Brote, escupitajo de arena | Sumidero, eco |
+| Polilla / Matriarca del Luto | Bosque oscuro, llanuras | La atrae la luz en tu mano | Picado, polvo del olvido | Reflejos, eclipse |
+| Sapo / Sumo Sapo Oráculo | Pantano, bosque, ríos, playas | Traga objetos y los devuelve al morir | Lengua, aplastón | Croar del presagio, bilis |
+
 ## Descarga
 Pestaña **Actions** → ejecución más reciente en verde → artefacto `apagavelas-mod`.

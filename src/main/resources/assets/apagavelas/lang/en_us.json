@@ -4,5 +4,17 @@
   "entity.apagavelas.cerero": "The Chandler",
   "item.apagavelas.cerero_spawn_egg": "Chandler Spawn Egg",
   "entity.apagavelas.wax_blob": "Boiling Wax",
-  "entity.apagavelas.vigil_candle": "Vigil Candle"
+  "entity.apagavelas.vigil_candle": "Vigil Candle",
+  "entity.apagavelas.gusano": "Augur Worm",
+  "item.apagavelas.gusano_spawn_egg": "Augur Worm Spawn Egg",
+  "entity.apagavelas.gusano_mayor": "Augur Devourer",
+  "item.apagavelas.gusano_mayor_spawn_egg": "Augur Devourer Spawn Egg",
+  "entity.apagavelas.polilla": "Mourning Moth",
+  "item.apagavelas.polilla_spawn_egg": "Mourning Moth Spawn Egg",
+  "entity.apagavelas.polilla_mayor": "Mourning Matriarch",
+  "item.apagavelas.polilla_mayor_spawn_egg": "Mourning Matriarch Spawn Egg",
+  "entity.apagavelas.sapo": "Oracle Toad",
+  "item.apagavelas.sapo_spawn_egg": "Oracle Toad Spawn Egg",
+  "entity.apagavelas.sapo_mayor": "High Oracle Toad",
+  "item.apagavelas.sapo_mayor_spawn_egg": "High Oracle Toad Spawn Egg"
 }

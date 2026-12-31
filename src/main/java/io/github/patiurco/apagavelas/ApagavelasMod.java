@@ -68,6 +68,7 @@ public class ApagavelasMod {
             () -> new DeferredSpawnEggItem(CERERO, 0x17111F, 0x55E0EA, new Item.Properties()));
 
     public ApagavelasMod(IEventBus modBus) {
+        io.github.patiurco.apagavelas.beast.ApagavelasBeasts.register(modBus);
         ENTITIES.register(modBus);
         ITEMS.register(modBus);
         modBus.addListener(this::attributes);
@@ -111,7 +112,8 @@ public class ApagavelasMod {
 
     /** La dureza de armadura del objetivo hace que parte de la armadura sea ignorada. */
     private void armorPiercing(LivingIncomingDamageEvent event) {
-        if (event.getSource().getEntity() instanceof Apagavelas) {
+        if (event.getSource().getEntity() instanceof Apagavelas
+                || event.getSource().getEntity() instanceof io.github.patiurco.apagavelas.beast.Beast) {
             float pierce = Apagavelas.piercingFor(event.getEntity().getAttributeValue(Attributes.ARMOR_TOUGHNESS));
             event.addReductionModifier(DamageContainer.Reduction.ARMOR,
                     (container, reduction) -> reduction * (1.0F - pierce));

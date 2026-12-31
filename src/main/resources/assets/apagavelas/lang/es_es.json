@@ -4,5 +4,17 @@
   "entity.apagavelas.cerero": "El Cerero",
   "item.apagavelas.cerero_spawn_egg": "Huevo generador de El Cerero",
   "entity.apagavelas.wax_blob": "Cera hirviente",
-  "entity.apagavelas.vigil_candle": "Vela del velorio"
+  "entity.apagavelas.vigil_candle": "Vela del velorio",
+  "entity.apagavelas.gusano": "Gusano del Augurio",
+  "item.apagavelas.gusano_spawn_egg": "Huevo generador de Gusano del Augurio",
+  "entity.apagavelas.gusano_mayor": "Devorador del Augurio",
+  "item.apagavelas.gusano_mayor_spawn_egg": "Huevo generador de Devorador del Augurio",
+  "entity.apagavelas.polilla": "Polilla del Luto",
+  "item.apagavelas.polilla_spawn_egg": "Huevo generador de Polilla del Luto",
+  "entity.apagavelas.polilla_mayor": "Matriarca del Luto",
+  "item.apagavelas.polilla_mayor_spawn_egg": "Huevo generador de Matriarca del Luto",
+  "entity.apagavelas.sapo": "Sapo Oráculo",
+  "item.apagavelas.sapo_spawn_egg": "Huevo generador de Sapo Oráculo",
+  "entity.apagavelas.sapo_mayor": "Sumo Sapo Oráculo",
+  "item.apagavelas.sapo_mayor_spawn_egg": "Huevo generador de Sumo Sapo Oráculo"
 }
