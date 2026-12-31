@@ -9,11 +9,9 @@ import net.minecraft.network.syncher.SynchedEntityData;
 import net.minecraft.server.level.ServerLevel;
 import net.minecraft.sounds.SoundEvent;
 import net.minecraft.sounds.SoundEvents;
-import net.minecraft.util.RandomSource;
 import net.minecraft.world.damagesource.DamageSource;
 import net.minecraft.world.entity.EntityType;
 import net.minecraft.world.entity.LivingEntity;
-import net.minecraft.world.entity.MobSpawnType;
 import net.minecraft.world.entity.ai.attributes.AttributeSupplier;
 import net.minecraft.world.entity.ai.attributes.Attributes;
 import net.minecraft.world.entity.ai.goal.FloatGoal;
@@ -30,7 +28,6 @@ import net.minecraft.world.entity.player.Player;
 import net.minecraft.world.item.ItemStack;
 import net.minecraft.world.item.Items;
 import net.minecraft.world.level.Level;
-import net.minecraft.world.level.ServerLevelAccessor;
 
 public class Apagavelas extends Monster {
     public static final int NORMAL = 0;
@@ -38,8 +35,11 @@ public class Apagavelas extends Monster {
     public static final int LUNGE = 2;
     public static final int STUNNED = 3;
 
-    public static final float LUNGE_DAMAGE = 6.0F;
-    private static final int STUN_TICKS = 60;
+    public static final int CAST = 4;
+    public static final int VIGIL = 5;
+    public static final int BLACKOUT = 6;
+
+    private AttackGoal attacks; // sin inicializador: se asigna en registerGoals
 
     private static final EntityDataAccessor<Integer> STATE =
             SynchedEntityData.defineId(Apagavelas.class, EntityDataSerializers.INT);
@@ -69,15 +69,29 @@ public class Apagavelas extends Monster {
         return (float) Math.min(0.15, Math.max(0.0, toughness) * 0.02);
     }
 
-    public static boolean checkSpawnRules(EntityType<Apagavelas> type, ServerLevelAccessor level,
-                                          MobSpawnType reason, BlockPos pos, RandomSource random) {
-        return pos.getY() < 50 && Monster.checkMonsterSpawnRules(type, level, reason, pos, random);
+    /** Verdadero solo para El Cerero. */
+    public boolean isElder() {
+        return false;
+    }
+
+    public float leapDamage() {
+        return 6.0F;
+    }
+
+    protected int stunDuration() {
+        return 60;
+    }
+
+    /** Usado por las pruebas automáticas para obligar un ataque concreto. */
+    public void forceAttack(AttackGoal.Attack attack) {
+        attacks.force(attack);
     }
 
     @Override
     protected void registerGoals() {
         goalSelector.addGoal(0, new FloatGoal(this));
-        goalSelector.addGoal(2, new LungeGoal(this));
+        attacks = new AttackGoal(this);
+        goalSelector.addGoal(2, attacks);
         goalSelector.addGoal(3, new SnuffTorchGoal(this));
         goalSelector.addGoal(4, new MeleeAttackGoal(this, 1.1, true));
         goalSelector.addGoal(6, new WaterAvoidingRandomStrollGoal(this, 0.8));
@@ -150,7 +164,7 @@ public class Apagavelas extends Monster {
     protected void blockedByShield(LivingEntity defender) {
         super.blockedByShield(defender);
         if (getState() == LUNGE) {
-            stunTicks = STUN_TICKS;
+            stunTicks = stunDuration();
             setState(STUNNED);
             getNavigation().stop();
             setDeltaMovement(0.0, getDeltaMovement().y, 0.0);

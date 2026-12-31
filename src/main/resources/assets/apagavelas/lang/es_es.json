@@ -1,4 +1,8 @@
 {
   "entity.apagavelas.apagavelas": "Apagavelas",
-  "item.apagavelas.apagavelas_spawn_egg": "Huevo generador de Apagavelas"
+  "item.apagavelas.apagavelas_spawn_egg": "Huevo generador de Apagavelas",
+  "entity.apagavelas.cerero": "El Cerero",
+  "item.apagavelas.cerero_spawn_egg": "Huevo generador de El Cerero",
+  "entity.apagavelas.wax_blob": "Cera hirviente",
+  "entity.apagavelas.vigil_candle": "Vela del velorio"
 }

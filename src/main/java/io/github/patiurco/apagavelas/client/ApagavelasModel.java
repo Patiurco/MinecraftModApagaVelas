@@ -21,6 +21,7 @@ public class ApagavelasModel extends HierarchicalModel<Apagavelas> {
     private final ModelPart root;
     private final ModelPart head;
     private final ModelPart flame;
+    private final ModelPart crown;
     private final ModelPart body;
     private final ModelPart rightArm;
     private final ModelPart leftArm;
@@ -31,6 +32,7 @@ public class ApagavelasModel extends HierarchicalModel<Apagavelas> {
         this.root = root;
         this.head = root.getChild("head");
         this.flame = head.getChild("flame");
+        this.crown = head.getChild("crown");
         this.body = root.getChild("body");
         this.rightArm = root.getChild("right_arm");
         this.leftArm = root.getChild("left_arm");
@@ -52,6 +54,13 @@ public class ApagavelasModel extends HierarchicalModel<Apagavelas> {
                 PartPose.ZERO);
         head.addOrReplaceChild("flame",
                 CubeListBuilder.create().texOffs(10, 32).addBox(-0.5F, -13.5F, -0.5F, 1, 2, 1),
+                PartPose.ZERO);
+        head.addOrReplaceChild("crown",
+                CubeListBuilder.create()
+                        .texOffs(0, 32).addBox(-4, -10.5F, -1, 2, 3, 2)
+                        .texOffs(0, 32).addBox(2, -10.5F, -1, 2, 3, 2)
+                        .texOffs(10, 32).addBox(-3.5F, -12.5F, -0.5F, 1, 2, 1)
+                        .texOffs(10, 32).addBox(2.5F, -12.5F, -0.5F, 1, 2, 1),
                 PartPose.ZERO);
         root.addOrReplaceChild("body",
                 CubeListBuilder.create().texOffs(0, 16).addBox(-4, -10, -2.5F, 8, 10, 5),
@@ -81,6 +90,7 @@ public class ApagavelasModel extends HierarchicalModel<Apagavelas> {
                           float headYaw, float headPitch) {
         root.getAllParts().forEach(ModelPart::resetPose);
         flame.visible = !mob.isCandleOut();
+        crown.visible = mob.isElder();
         head.yRot = headYaw * Mth.DEG_TO_RAD;
         head.xRot = headPitch * Mth.DEG_TO_RAD;
 
@@ -115,6 +125,19 @@ public class ApagavelasModel extends HierarchicalModel<Apagavelas> {
                 head.zRot = Mth.sin(age * 0.3F) * 0.25F;
                 rightArm.xRot = 0.0F;
                 leftArm.xRot = 0.0F;
+            }
+            case Apagavelas.CAST -> {
+                rightArm.xRot = -2.8F + Mth.sin(age * 0.8F) * 0.4F;
+                rightArm.zRot = 0.3F;
+                leftArm.xRot = -0.6F;
+                head.zRot = 0.15F;
+            }
+            case Apagavelas.VIGIL, Apagavelas.BLACKOUT -> {
+                rightArm.xRot = -2.9F;
+                leftArm.xRot = -2.9F;
+                rightArm.zRot = -0.5F + Mth.sin(age * 0.5F) * 0.2F;
+                leftArm.zRot = -rightArm.zRot;
+                head.xRot = -0.4F;
             }
             default -> {
                 if (mob.onClimbable()) {

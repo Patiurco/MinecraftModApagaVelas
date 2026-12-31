@@ -33,7 +33,7 @@ public class ApagavelasRenderer extends MobRenderer<Apagavelas, ApagavelasModel>
     }
 
     /** Ojos y llama que brillan en la oscuridad. */
-    private static class GlowLayer extends RenderLayer<Apagavelas, ApagavelasModel> {
+    static class GlowLayer extends RenderLayer<Apagavelas, ApagavelasModel> {
         GlowLayer(RenderLayerParent<Apagavelas, ApagavelasModel> parent) {
             super(parent);
         }

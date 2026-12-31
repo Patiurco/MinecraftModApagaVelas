@@ -61,6 +61,9 @@ public class SnuffTorchGoal extends Goal {
 
     @Override
     public void tick() {
+        if (torch == null) {
+            return; // ya arrancada: el objetivo se detiene en el siguiente ciclo
+        }
         timeLeft--;
         Vec3 center = Vec3.atCenterOf(torch);
         mob.getLookControl().setLookAt(center.x, center.y, center.z);

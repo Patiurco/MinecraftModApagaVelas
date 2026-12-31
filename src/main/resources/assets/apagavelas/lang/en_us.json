@@ -1,4 +1,8 @@
 {
   "entity.apagavelas.apagavelas": "Candlesnuffer",
-  "item.apagavelas.apagavelas_spawn_egg": "Candlesnuffer Spawn Egg"
+  "item.apagavelas.apagavelas_spawn_egg": "Candlesnuffer Spawn Egg",
+  "entity.apagavelas.cerero": "The Chandler",
+  "item.apagavelas.cerero_spawn_egg": "Chandler Spawn Egg",
+  "entity.apagavelas.wax_blob": "Boiling Wax",
+  "entity.apagavelas.vigil_candle": "Vigil Candle"
 }
