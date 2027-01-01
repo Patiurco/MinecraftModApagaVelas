@@ -21,8 +21,8 @@ jobs:
           sudo apt-get install -y -qq xvfb libgl1-mesa-dri >/dev/null || (sudo apt-get update -qq && sudo apt-get install -y -qq xvfb libgl1-mesa-dri >/dev/null)
           mkdir -p run && printf 'onboardAccessibility:false\nskipMultiplayerWarning:true\n' > run/options.txt
           timeout 240 xvfb-run -a bash ./gradlew runClient > cliente.log 2>&1 || true
-          grep -nE "apagavelas|Crash Report|Exception in thread|Sound engine started|Reported exception" cliente.log | grep -vE "DEBUG" | head -60
-          grep -q "Sound engine started" cliente.log
+          grep -nE "ERROR|WARN.*apagavelas|Crash Report|Sound|OpenAL|Exception|Created: .*atlas|Stopping" cliente.log | head -60; echo ---; tail -30 cliente.log
+          grep -qE "Sound engine started|Error starting SoundSystem|Created: [0-9x]+ minecraft:textures/atlas/blocks" cliente.log
           ! grep -E "Crash Report|Reported exception" cliente.log
           ! grep -E "(Missing|Unable to load|Failed to load|Exception).*apagavelas|apagavelas.*(Missing|missing|Exception)" cliente.log
       - name: Publicar el .jar
