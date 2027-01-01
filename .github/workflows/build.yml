@@ -16,6 +16,15 @@ jobs:
         run: bash ./gradlew build
       - name: Probar en un servidor
         run: bash ./gradlew runGameTestServer
+      - name: Arrancar el cliente (detecta errores de modelos y recursos)
+        run: |
+          sudo apt-get install -y -qq xvfb libgl1-mesa-dri >/dev/null || (sudo apt-get update -qq && sudo apt-get install -y -qq xvfb libgl1-mesa-dri >/dev/null)
+          mkdir -p run && printf 'onboardAccessibility:false\nskipMultiplayerWarning:true\n' > run/options.txt
+          timeout 240 xvfb-run -a bash ./gradlew runClient > cliente.log 2>&1 || true
+          grep -nE "apagavelas|Crash Report|Exception in thread|Sound engine started|Reported exception" cliente.log | grep -vE "DEBUG" | head -60
+          grep -q "Sound engine started" cliente.log
+          ! grep -E "Crash Report|Reported exception" cliente.log
+          ! grep -E "(Missing|Unable to load|Failed to load|Exception).*apagavelas|apagavelas.*(Missing|missing|Exception)" cliente.log
       - name: Publicar el .jar
         uses: actions/upload-artifact@v4
         with:

@@ -16,5 +16,21 @@
   "entity.apagavelas.sapo": "Sapo Oráculo",
   "item.apagavelas.sapo_spawn_egg": "Huevo generador de Sapo Oráculo",
   "entity.apagavelas.sapo_mayor": "Sumo Sapo Oráculo",
-  "item.apagavelas.sapo_mayor_spawn_egg": "Huevo generador de Sumo Sapo Oráculo"
+  "item.apagavelas.sapo_mayor_spawn_egg": "Huevo generador de Sumo Sapo Oráculo",
+  "effect.apagavelas.arena_en_los_ojos": "Arena en los ojos",
+  "effect.apagavelas.babas": "Babas",
+  "effect.apagavelas.bilis_corrosiva": "Bilis corrosiva",
+  "effect.apagavelas.presagio": "Presagio",
+  "effect.apagavelas.polvo_de_luto": "Polvo de luto",
+  "effect.apagavelas.seda_ritual": "Seda ritual",
+  "effect.apagavelas.atrapado": "Atrapado",
+  "effect.apagavelas.cera_caliente": "Cera caliente",
+  "entity.apagavelas.arana": "Tejedora del Velo",
+  "item.apagavelas.arana_spawn_egg": "Huevo generador de Tejedora del Velo",
+  "entity.apagavelas.arana_mayor": "Gran Tejedora del Velo",
+  "item.apagavelas.arana_mayor_spawn_egg": "Huevo generador de Gran Tejedora del Velo",
+  "entity.apagavelas.arana_cria": "Cría de Tejedora",
+  "entity.apagavelas.objeto_lanzado": "Objeto lanzado",
+  "key.apagavelas.dodge": "Esquivar",
+  "hud.apagavelas.swallowed": "¡Golpea desde dentro o pulsa %s!"
 }

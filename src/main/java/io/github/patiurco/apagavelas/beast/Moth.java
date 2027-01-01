@@ -1,40 +1,49 @@
 package io.github.patiurco.apagavelas.beast;
 
 import java.util.ArrayList;
+import java.util.HashSet;
 import java.util.List;
+import java.util.Set;
 
-import net.minecraft.core.BlockPos;
-import net.minecraft.core.particles.ParticleTypes;
+import io.github.patiurco.apagavelas.dodge.Dodge;
+import io.github.patiurco.apagavelas.fx.Fx;
+import net.minecraft.nbt.CompoundTag;
+import net.minecraft.network.syncher.EntityDataAccessor;
+import net.minecraft.network.syncher.EntityDataSerializers;
+import net.minecraft.network.syncher.SynchedEntityData;
 import net.minecraft.sounds.SoundEvent;
 import net.minecraft.sounds.SoundEvents;
+import net.minecraft.util.Mth;
 import net.minecraft.world.damagesource.DamageSource;
-import net.minecraft.world.effect.MobEffectInstance;
-import net.minecraft.world.effect.MobEffects;
 import net.minecraft.world.entity.EntityType;
 import net.minecraft.world.entity.LivingEntity;
 import net.minecraft.world.entity.ai.attributes.AttributeSupplier;
 import net.minecraft.world.entity.ai.attributes.Attributes;
 import net.minecraft.world.entity.ai.control.FlyingMoveControl;
 import net.minecraft.world.entity.ai.goal.WaterAvoidingRandomFlyingGoal;
-import net.minecraft.world.entity.ai.goal.target.NearestAttackableTargetGoal;
 import net.minecraft.world.entity.ai.navigation.FlyingPathNavigation;
 import net.minecraft.world.entity.ai.navigation.PathNavigation;
 import net.minecraft.world.entity.player.Player;
 import net.minecraft.world.item.BlockItem;
 import net.minecraft.world.item.ItemStack;
 import net.minecraft.world.level.Level;
-import net.minecraft.world.level.block.Blocks;
-import net.minecraft.world.level.block.state.BlockState;
 import net.minecraft.world.phys.Vec3;
-import net.neoforged.neoforge.event.EventHooks;
 
-/** Polilla del luto: la atrae la luz que llevas en la mano. */
+/** Polilla del luto: una vigía. Solo te ataca si llenas su medidor dentro de su mirada. */
 public class Moth extends Beast {
-    private boolean mirage;
+    private static final EntityDataAccessor<Float> METER =
+            SynchedEntityData.defineId(Moth.class, EntityDataSerializers.FLOAT);
+    private static final EntityDataAccessor<Float> GAZE =
+            SynchedEntityData.defineId(Moth.class, EntityDataSerializers.FLOAT);
+    private static final EntityDataAccessor<Boolean> MIRAGE =
+            SynchedEntityData.defineId(Moth.class, EntityDataSerializers.BOOLEAN);
+
     private int mirageLife;
-    private float healthAtStart;
+    private int unseen;
     private boolean hit;
     private Vec3 aim = Vec3.ZERO;
+    private float sweepFrom;
+    private final Set<Integer> caught = new HashSet<>();
 
     public Moth(EntityType<? extends Moth> type, Level level) {
         super(type, level);
@@ -47,8 +56,48 @@ public class Moth extends Beast {
                 .add(Attributes.ARMOR, elder ? 4 : 0)
                 .add(Attributes.ATTACK_DAMAGE, elder ? 5 : 3)
                 .add(Attributes.MOVEMENT_SPEED, 0.3)
-                .add(Attributes.FLYING_SPEED, 0.55)
+                .add(Attributes.FLYING_SPEED, 0.5)
                 .add(Attributes.FOLLOW_RANGE, 32);
+    }
+
+    @Override
+    protected void defineSynchedData(SynchedEntityData.Builder builder) {
+        super.defineSynchedData(builder);
+        builder.define(METER, 0.0F);
+        builder.define(GAZE, 0.0F);
+        builder.define(MIRAGE, false);
+    }
+
+    /** Nivel de alerta, de 0 a 100. */
+    public float meter() {
+        return entityData.get(METER);
+    }
+
+    /** Dirección (yaw) hacia la que mira su cono. */
+    public float gaze() {
+        return entityData.get(GAZE);
+    }
+
+    public boolean isMirage() {
+        return entityData.get(MIRAGE);
+    }
+
+    public double sightRange() {
+        return isElder() ? 16 : 12;
+    }
+
+    public float sightHalfAngle() {
+        return isElder() ? 40 : 32;
+    }
+
+    public boolean inGaze(LivingEntity e, float yaw) {
+        Vec3 to = e.position().subtract(position());
+        double flat = Math.sqrt(to.x * to.x + to.z * to.z);
+        if (flat > sightRange() || Math.abs(to.y) > 8) {
+            return false;
+        }
+        float angle = (float) (Mth.atan2(to.z, to.x) * Mth.RAD_TO_DEG) - 90.0F;
+        return Math.abs(Mth.wrapDegrees(angle - yaw)) <= sightHalfAngle() && hasLineOfSight(e);
     }
 
     public static boolean holdsLight(LivingEntity e) {
@@ -71,31 +120,81 @@ public class Moth extends Beast {
 
     @Override
     protected boolean canUseMoves() {
-        return !mirage;
+        return !isMirage();
     }
 
     @Override
     protected void addMovementGoals() {
-        goalSelector.addGoal(6, new WaterAvoidingRandomFlyingGoal(this, 0.9));
+        goalSelector.addGoal(6, new WaterAvoidingRandomFlyingGoal(this, 0.6));
     }
 
     @Override
     protected void addTargetGoals() {
-        // Sin luz en la mano solo te nota de cerca.
-        targetSelector.addGoal(2, new NearestAttackableTargetGoal<>(this, Player.class, 10, true, false,
-                p -> holdsLight(p) || distanceTo(p) < 9));
+        // Sin objetivo automático: solo el medidor de alerta (o un golpe) la despierta.
+    }
+
+    @Override
+    protected SoundEvent alertSound() {
+        return SoundEvents.PHANTOM_AMBIENT;
     }
 
     @Override
     protected List<Move> moves() {
         List<Move> list = new ArrayList<>();
-        list.add(new Move(45, 3, 14, true, this::dive));
-        list.add(new Move(30, 0, 12, true, this::dust));
+        list.add(new Move(45, 100, 3, 14, true, this::dive));
+        list.add(new Move(80, 240, 0, 12, true, this::dust));
         if (isElder()) {
-            list.add(new Move(25, 0, 16, true, this::mirages));
-            list.add(new Move(55, 0, 14, false, this::eclipse));
+            list.add(new Move(25, 600, 0, 16, true, this::mirages));
+            list.add(new Move(90, 400, 0, 15, false, this::lanternGaze));
         }
         return list;
+    }
+
+    private void watch() {
+        if (getTarget() != null) {
+            LivingEntity target = getTarget();
+            entityData.set(METER, 100.0F);
+            if (getMove() != 4) {
+                entityData.set(GAZE, getYRot());
+            }
+            unseen = hasLineOfSight(target) ? 0 : unseen + 1;
+            if (unseen > 100) {
+                setTarget(null);
+                entityData.set(METER, 45.0F);
+            }
+            return;
+        }
+        float yaw = yBodyRot + Mth.sin(tickCount * 0.035F) * 55.0F;
+        entityData.set(GAZE, yaw);
+        Player seen = null;
+        float gain = -1.2F;
+        for (Player player : level().players()) {
+            if (!player.isAlive() || player.isSpectator() || player.isCreative() || !inGaze(player, yaw)) {
+                continue;
+            }
+            float rate = distanceTo(player) < sightRange() / 2 ? 3.0F : 1.6F;
+            if (player.isCrouching()) {
+                rate *= 0.4F;
+            }
+            if (player.isSprinting()) {
+                rate *= 1.6F;
+            }
+            if (holdsLight(player)) {
+                rate *= 1.8F;
+            }
+            if (rate > gain) {
+                gain = rate;
+                seen = player;
+            }
+        }
+        float meter = Mth.clamp(meter() + gain, 0, 100);
+        entityData.set(METER, meter);
+        if (seen != null && tickCount % 10 == 0) {
+            playSound(SoundEvents.NOTE_BLOCK_CHIME.value(), 1.0F, 0.5F + meter / 70.0F);
+        }
+        if (seen != null && meter >= 100) {
+            setTarget(seen);
+        }
     }
 
     private void dive(int t, LivingEntity target) {
@@ -104,34 +203,39 @@ public class Moth extends Beast {
             hit = false;
             playSound(SoundEvents.PHANTOM_SWOOP, 2.0F, 1.3F);
         }
-        if (t < 16) {
+        if (t < 18) {
+            face(target.position());
             setDeltaMovement(0, 0.14, 0);
+            mark(target.position(), 1.4);
+            particles(Fx.DUST.get(), position(), 3, 0.7);
         } else if (!hit) {
             Vec3 to = target.getEyePosition().subtract(position()).normalize().scale(0.8);
             setDeltaMovement(to);
+            particles(Fx.DUST.get(), position(), 6, 0.3);
             if (getBoundingBox().inflate(0.6).intersects(target.getBoundingBox())) {
                 hit = true;
-                strike(target, holdsLight(target) ? 7 : 5);
+                clearMark();
+                strike(target, 6);
             }
         } else {
             setDeltaMovement(0, 0.25, 0);
         }
     }
 
+    /** Nube que queda en el suelo: cada víctima sufre solo una vez. */
     private void dust(int t, LivingEntity target) {
         getLookControl().setLookAt(target, 30, 30);
         if (t == 0) {
             aim = target.position();
+            caught.clear();
+            mark(aim, 3);
             playSound(SoundEvents.PHANTOM_FLAP, 2.0F, 0.5F);
         }
-        if (t < 20) {
-            ring(ParticleTypes.WITCH, aim, 2.5);
-        } else if (t == 20) {
-            particles(ParticleTypes.WHITE_ASH, aim.add(0, 1, 0), 150, 1.2);
-            for (LivingEntity victim : victims(aim, 2.5)) {
-                if (strike(victim, 3)) {
-                    victim.addEffect(new MobEffectInstance(MobEffects.POISON, 60), this);
-                    victim.addEffect(new MobEffectInstance(MobEffects.MOVEMENT_SLOWDOWN, 60, 1), this);
+        if (t >= 20) {
+            particles(Fx.DUST.get(), aim.add(0, 0.8, 0), 14, 1.4);
+            for (LivingEntity victim : victims(aim, 3)) {
+                if (!Dodge.isDodging(victim) && caught.add(victim.getId()) && strike(victim, 3)) {
+                    Fx.afflict(victim, Fx.GRIEF, 80, this);
                 }
             }
         }
@@ -139,7 +243,7 @@ public class Moth extends Beast {
 
     /** Reflejos frágiles: un golpe los deshace. */
     private void mirages(int t, LivingEntity target) {
-        particles(ParticleTypes.PORTAL, position(), 8, 0.6);
+        particles(Fx.RUNE.get(), position(), 10, 0.8);
         if (t == 18) {
             for (int i = 0; i < 3; i++) {
                 Moth copy = (Moth) ApagavelasBeasts.MOTH.get().create(level());
@@ -157,7 +261,7 @@ public class Moth extends Beast {
     }
 
     private void makeMirage() {
-        mirage = true;
+        entityData.set(MIRAGE, true);
         mirageLife = 200;
         xpReward = 0;
         getAttribute(Attributes.MAX_HEALTH).setBaseValue(1);
@@ -165,34 +269,27 @@ public class Moth extends Beast {
         setHealth(1);
     }
 
-    /** Bebe luz y sana. Si le haces suficiente daño mientras tanto, cae aturdida. */
-    private void eclipse(int t, LivingEntity target) {
+    /** Su mirada se vuelve un faro que barre el terreno: cúbrete tras un bloque o esquiva. */
+    private void lanternGaze(int t, LivingEntity target) {
+        setDeltaMovement(0, t < 20 ? 0.06 : 0, 0);
         if (t == 0) {
-            healthAtStart = getHealth();
-            playSound(SoundEvents.WARDEN_SONIC_CHARGE, 2.0F, 1.2F);
+            face(target.position());
+            sweepFrom = getYRot() - 100;
+            caught.clear();
+            entityData.set(GAZE, sweepFrom);
+            playSound(SoundEvents.BEACON_POWER_SELECT, 2.0F, 0.5F);
         }
-        setDeltaMovement(0, t < 20 ? 0.08 : 0, 0);
-        ring(ParticleTypes.SQUID_INK, position(), 4.0 - (t % 10) * 0.35);
-        if (healthAtStart - getHealth() >= 8) {
-            stun(80);
+        particles(Fx.RUNE.get(), position(), 4, 0.5);
+        if (t < 25) {
             return;
         }
-        if (t % 5 == 0) {
-            heal(1);
-            healthAtStart += 1;
-        }
-        if (t == 50) {
-            for (LivingEntity victim : victims(position(), 9)) {
-                victim.addEffect(new MobEffectInstance(MobEffects.DARKNESS, 100), this);
-                strike(victim, 5);
-            }
-            if (EventHooks.canEntityGrief(level(), this)) {
-                for (BlockPos pos : BlockPos.betweenClosed(feet().offset(-6, -4, -6), feet().offset(6, 3, 6))) {
-                    BlockState state = level().getBlockState(pos);
-                    if (state.is(Blocks.TORCH) || state.is(Blocks.WALL_TORCH)) {
-                        level().destroyBlock(pos, true, this);
-                    }
-                }
+        float yaw = sweepFrom + (t - 25) * 3.2F;
+        entityData.set(GAZE, yaw);
+        for (LivingEntity victim : level().getEntitiesOfClass(LivingEntity.class, getBoundingBox().inflate(sightRange()),
+                e -> e.isAlive() && !(e instanceof net.minecraft.world.entity.monster.Monster))) {
+            if (inGaze(victim, yaw) && !Dodge.isDodging(victim) && caught.add(victim.getId())
+                    && strike(victim, 5) && Fx.claimControl(victim)) {
+                Fx.afflict(victim, Fx.ROOTED, 30, this);
             }
         }
     }
@@ -208,17 +305,24 @@ public class Moth extends Beast {
     @Override
     public void aiStep() {
         super.aiStep();
-        if (!level().isClientSide && mirage && --mirageLife <= 0) {
-            discard();
+        if (level().isClientSide) {
+            if (random.nextInt(4) == 0) {
+                level().addParticle(Fx.DUST.get(), getRandomX(1.5), getRandomY(), getRandomZ(1.5), 0, -0.02, 0);
+            }
+            return;
         }
-        if (level().isClientSide && random.nextInt(5) == 0) {
-            level().addParticle(ParticleTypes.WHITE_ASH, getRandomX(1), getRandomY(), getRandomZ(1), 0, 0, 0);
+        if (isMirage() && --mirageLife <= 0) {
+            discard();
+            return;
+        }
+        if (!isMirage() && isAlive() && getMove() != STUNNED) {
+            watch();
         }
     }
 
     @Override
     protected boolean shouldDropLoot() {
-        return !mirage && super.shouldDropLoot();
+        return !isMirage() && super.shouldDropLoot();
     }
 
     @Override
@@ -227,13 +331,13 @@ public class Moth extends Beast {
     }
 
     @Override
-    public void addAdditionalSaveData(net.minecraft.nbt.CompoundTag tag) {
+    public void addAdditionalSaveData(CompoundTag tag) {
         super.addAdditionalSaveData(tag);
-        tag.putBoolean("Mirage", mirage);
+        tag.putBoolean("Mirage", isMirage());
     }
 
     @Override
-    public void readAdditionalSaveData(net.minecraft.nbt.CompoundTag tag) {
+    public void readAdditionalSaveData(CompoundTag tag) {
         super.readAdditionalSaveData(tag);
         if (tag.getBoolean("Mirage")) {
             makeMirage();

@@ -60,6 +60,23 @@ public final class ApagavelasBeasts {
     public static final DeferredItem<Item> TOAD_ELDER_EGG = ITEMS.register("sapo_mayor_spawn_egg", () -> new DeferredSpawnEggItem(
             TOAD_ELDER, 0x1a1024, 0xe8b840, new Item.Properties()));
 
+    public static final DeferredHolder<EntityType<?>, EntityType<Broodling>> BROODLING =
+            ENTITIES.register("arana_cria", () -> EntityType.Builder.<Broodling>of(Broodling::new, MobCategory.MONSTER)
+                    .sized(0.5F, 0.4F).clientTrackingRange(8).build("arana_cria"));
+    public static final DeferredHolder<EntityType<?>, EntityType<FlungItem>> FLUNG_ITEM =
+            ENTITIES.register("objeto_lanzado", () -> EntityType.Builder.<FlungItem>of(FlungItem::new, MobCategory.MISC)
+                    .sized(0.3F, 0.3F).clientTrackingRange(6).updateInterval(2).build("objeto_lanzado"));
+    public static final DeferredHolder<EntityType<?>, EntityType<Weaver>> WEAVER =
+            ENTITIES.register("arana", () -> EntityType.Builder.<Weaver>of(Weaver::new, MobCategory.MONSTER)
+                    .sized(1.3F, 0.8F).clientTrackingRange(8).build("arana"));
+    public static final DeferredItem<Item> WEAVER_EGG = ITEMS.register("arana_spawn_egg", () -> new DeferredSpawnEggItem(
+            WEAVER, 0x2E2838, 0xBE3C5A, new Item.Properties()));
+    public static final DeferredHolder<EntityType<?>, EntityType<Weaver>> WEAVER_ELDER =
+            ENTITIES.register("arana_mayor", () -> EntityType.Builder.<Weaver>of(Weaver::new, MobCategory.MONSTER)
+                    .sized(2.6F, 1.7F).clientTrackingRange(8).build("arana_mayor"));
+    public static final DeferredItem<Item> WEAVER_ELDER_EGG = ITEMS.register("arana_mayor_spawn_egg", () -> new DeferredSpawnEggItem(
+            WEAVER_ELDER, 0x1E1224, 0x64FFE6, new Item.Properties()));
+
     public static void register(IEventBus bus) {
         ENTITIES.register(bus);
         ITEMS.register(bus);
@@ -69,6 +86,9 @@ public final class ApagavelasBeasts {
     }
 
     private static void attributes(EntityAttributeCreationEvent event) {
+        event.put(WEAVER.get(), Weaver.attributes(false).build());
+        event.put(WEAVER_ELDER.get(), Weaver.attributes(true).build());
+        event.put(BROODLING.get(), Broodling.attributes().build());
         event.put(WORM.get(), Worm.attributes(false).build());
         event.put(WORM_ELDER.get(), Worm.attributes(true).build());
         event.put(MOTH.get(), Moth.attributes(false).build());
@@ -78,6 +98,8 @@ public final class ApagavelasBeasts {
     }
 
     private static void placements(RegisterSpawnPlacementsEvent event) {
+        place(event, WEAVER.get(), "arana", false);
+        place(event, WEAVER_ELDER.get(), "arana", false);
         place(event, WORM.get(), "gusano", true);
         place(event, WORM_ELDER.get(), "gusano", true);
         place(event, MOTH.get(), "polilla", false);
@@ -88,6 +110,8 @@ public final class ApagavelasBeasts {
 
     private static void tab(BuildCreativeModeTabContentsEvent event) {
         if (event.getTabKey() == CreativeModeTabs.SPAWN_EGGS) {
+            event.accept(WEAVER_EGG.get());
+            event.accept(WEAVER_ELDER_EGG.get());
             event.accept(WORM_EGG.get());
             event.accept(WORM_ELDER_EGG.get());
             event.accept(MOTH_EGG.get());

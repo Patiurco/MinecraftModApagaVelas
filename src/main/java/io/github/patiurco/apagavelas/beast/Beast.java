@@ -4,7 +4,7 @@ import java.util.ArrayList;
 import java.util.EnumSet;
 import java.util.List;
 
-import net.minecraft.core.BlockPos;
+import io.github.patiurco.apagavelas.fx.Fx;
 import net.minecraft.core.particles.ParticleOptions;
 import net.minecraft.core.registries.BuiltInRegistries;
 import net.minecraft.network.syncher.EntityDataAccessor;
@@ -13,6 +13,7 @@ import net.minecraft.network.syncher.SynchedEntityData;
 import net.minecraft.server.level.ServerLevel;
 import net.minecraft.sounds.SoundEvent;
 import net.minecraft.sounds.SoundEvents;
+import net.minecraft.util.Mth;
 import net.minecraft.world.damagesource.DamageSource;
 import net.minecraft.world.entity.EntityType;
 import net.minecraft.world.entity.LivingEntity;
@@ -25,18 +26,26 @@ import net.minecraft.world.entity.ai.goal.target.HurtByTargetGoal;
 import net.minecraft.world.entity.monster.Monster;
 import net.minecraft.world.entity.player.Player;
 import net.minecraft.world.level.Level;
+import net.minecraft.world.phys.AABB;
 import net.minecraft.world.phys.Vec3;
+import org.joml.Vector3f;
 
-/** Base de las criaturas: ataques anunciados, aturdimiento y versión mayor. */
+/** Base de las criaturas: aviso al descubrirte, ataques anunciados y aturdimiento. */
 public abstract class Beast extends Monster {
     public static final int IDLE = 0;
     public static final int STUNNED = -1;
+    public static final int ALERTED = -2;
+    public static final int ALERT_TICKS = 30;
 
     private static final EntityDataAccessor<Integer> MOVE =
             SynchedEntityData.defineId(Beast.class, EntityDataSerializers.INT);
+    private static final EntityDataAccessor<Vector3f> MARK =
+            SynchedEntityData.defineId(Beast.class, EntityDataSerializers.VECTOR3);
+    private static final EntityDataAccessor<Float> MARK_RADIUS =
+            SynchedEntityData.defineId(Beast.class, EntityDataSerializers.FLOAT);
 
-    /** Un ataque: duración, rango de uso y lo que ocurre en cada tick. */
-    public record Move(int length, double min, double max, boolean needsSight, Step step) {
+    /** Un ataque: duración, enfriamiento propio, rango de uso y lo que ocurre en cada tick. */
+    public record Move(int length, int cooldown, double min, double max, boolean needsSight, Step step) {
     }
 
     @FunctionalInterface
@@ -46,6 +55,9 @@ public abstract class Beast extends Monster {
 
     private MoveGoal moveGoal; // sin inicializador: se asigna en registerGoals
     private int stunTicks;
+    private int alertTicks;
+    private int calmTicks;
+    private boolean alerted;
     private int moveStart;
 
     protected Beast(EntityType<? extends Beast> type, Level level) {
@@ -89,20 +101,43 @@ public abstract class Beast extends Monster {
     protected void defineSynchedData(SynchedEntityData.Builder builder) {
         super.defineSynchedData(builder);
         builder.define(MOVE, IDLE);
+        builder.define(MARK, new Vector3f());
+        builder.define(MARK_RADIUS, 0.0F);
     }
 
-    /** 0 quieto, -1 aturdido, n = ataque n. */
+    /** 0 quieto, -1 aturdido, -2 te acaba de descubrir, n = ataque n. */
     public int getMove() {
         return entityData.get(MOVE);
     }
 
     protected void setMove(int move) {
         entityData.set(MOVE, move);
+        if (move <= 0) {
+            clearMark();
+        }
+    }
+
+    /** Círculo rúnico que avisa dónde va a caer un ataque. */
+    protected void mark(Vec3 at, double radius) {
+        entityData.set(MARK, at.toVector3f());
+        entityData.set(MARK_RADIUS, (float) radius);
+    }
+
+    protected void clearMark() {
+        entityData.set(MARK_RADIUS, 0.0F);
+    }
+
+    public Vector3f markPosition() {
+        return entityData.get(MARK);
+    }
+
+    public float markRadius() {
+        return entityData.get(MARK_RADIUS);
     }
 
     /** Ticks desde que empezó el estado actual (para las animaciones). */
     public float moveTime(float age) {
-        return age - moveStart;
+        return Math.max(0, age - moveStart);
     }
 
     @Override
@@ -124,15 +159,55 @@ public abstract class Beast extends Monster {
 
     @Override
     protected boolean isImmobile() {
-        return super.isImmobile() || getMove() == STUNNED;
+        return super.isImmobile() || getMove() == STUNNED || getMove() == ALERTED;
     }
 
     @Override
     public void aiStep() {
         super.aiStep();
-        if (!level().isClientSide && getMove() == STUNNED && --stunTicks <= 0) {
+        if (level().isClientSide || !isAlive()) {
+            return;
+        }
+        if (getMove() == STUNNED && --stunTicks <= 0) {
             setMove(IDLE);
         }
+        LivingEntity target = getTarget();
+        if (target == null) {
+            if (++calmTicks > 200) {
+                alerted = false;
+            }
+            if (getMove() == ALERTED) {
+                setMove(IDLE);
+            }
+            return;
+        }
+        calmTicks = 0;
+        if (!alerted && getMove() == IDLE) {
+            alerted = true;
+            alertTicks = ALERT_TICKS;
+            setMove(ALERTED);
+            getNavigation().stop();
+            playSound(alertSound(), 2.0F, isElder() ? 0.6F : 1.1F);
+            particles(Fx.ALERT.get(), position().add(0, getBbHeight() + 0.6, 0), 1, 0.0);
+            particles(Fx.RUNE.get(), position().add(0, getBbHeight() / 2, 0), 24, getBbWidth());
+        }
+        if (getMove() == ALERTED) {
+            face(target.position());
+            if (--alertTicks <= 0) {
+                setMove(IDLE);
+            }
+        }
+    }
+
+    protected SoundEvent alertSound() {
+        return SoundEvents.WARDEN_TENDRIL_CLICKS;
+    }
+
+    protected void face(Vec3 at) {
+        float yaw = (float) (Mth.atan2(at.z - getZ(), at.x - getX()) * Mth.RAD_TO_DEG) - 90.0F;
+        setYRot(yaw);
+        yBodyRot = yaw;
+        yHeadRot = yaw;
     }
 
     @Override
@@ -150,8 +225,9 @@ public abstract class Beast extends Monster {
         return isElder() ? 0.5F : 0.85F;
     }
 
-    /** Usado por las pruebas automáticas. */
+    /** Usado por las pruebas automáticas: salta el aviso y fuerza un ataque. */
     public void forceMove(int index) {
+        alerted = true;
         moveGoal.forced = index;
     }
 
@@ -166,8 +242,7 @@ public abstract class Beast extends Monster {
     }
 
     protected List<LivingEntity> victims(Vec3 center, double radius) {
-        return level().getEntitiesOfClass(LivingEntity.class,
-                new net.minecraft.world.phys.AABB(center, center).inflate(radius, 3.0, radius),
+        return level().getEntitiesOfClass(LivingEntity.class, new AABB(center, center).inflate(radius, 3.0, radius),
                 e -> e.isAlive() && !(e instanceof Monster) && e.position().distanceTo(center) <= radius);
     }
 
@@ -189,12 +264,9 @@ public abstract class Beast extends Monster {
         return e.getDeltaMovement().y <= 0.1 && !level().noCollision(e, e.getBoundingBox().move(0.0, -0.25, 0.0));
     }
 
-    protected BlockPos feet() {
-        return blockPosition();
-    }
-
     private class MoveGoal extends Goal {
         private List<Move> list;
+        private long[] ready;
         private int forced = -1;
         private int index;
         private int last = -1;
@@ -208,12 +280,13 @@ public abstract class Beast extends Monster {
         @Override
         public boolean canUse() {
             LivingEntity target = getTarget();
-            if (target == null || !target.isAlive() || getMove() == STUNNED || !canUseMoves()
+            if (target == null || !target.isAlive() || getMove() != IDLE || !canUseMoves()
                     || (!isFlyer() && !onGround())) {
                 return false;
             }
             if (list == null) {
                 list = moves();
+                ready = new long[list.size()];
             }
             if (forced >= 0) {
                 index = forced;
@@ -221,7 +294,7 @@ public abstract class Beast extends Monster {
                 return true;
             }
             // Turnos: solo una criatura de la misma especie ataca a la vez.
-            if (tickCount < nextUse || !level().getEntitiesOfClass(Beast.this.getClass(),
+            if (!alerted || tickCount < nextUse || !level().getEntitiesOfClass(Beast.this.getClass(),
                     getBoundingBox().inflate(10.0), o -> o != Beast.this && o.getMove() > 0).isEmpty()) {
                 return false;
             }
@@ -230,7 +303,7 @@ public abstract class Beast extends Monster {
             List<Integer> options = new ArrayList<>();
             for (int i = 0; i < list.size(); i++) {
                 Move m = list.get(i);
-                if (distance >= m.min() && distance <= m.max() && (sight || !m.needsSight())) {
+                if (tickCount >= ready[i] && distance >= m.min() && distance <= m.max() && (sight || !m.needsSight())) {
                     options.add(i);
                 }
             }
@@ -259,6 +332,7 @@ public abstract class Beast extends Monster {
         public void start() {
             t = 0;
             last = index;
+            ready[index] = tickCount + list.get(index).cooldown();
             getNavigation().stop();
             setMove(index + 1);
         }
@@ -273,10 +347,11 @@ public abstract class Beast extends Monster {
 
         @Override
         public void stop() {
-            if (getMove() != STUNNED) {
+            if (getMove() > 0) {
                 setMove(IDLE);
             }
-            nextUse = tickCount + (getHealth() < getMaxHealth() / 2 ? 30 : 55);
+            // Ventana para contraatacar entre un ataque y otro.
+            nextUse = tickCount + (getHealth() < getMaxHealth() / 2 ? 40 : 60);
         }
     }
 }

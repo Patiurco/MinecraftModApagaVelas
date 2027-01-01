@@ -69,6 +69,9 @@ public class ApagavelasMod {
 
     public ApagavelasMod(IEventBus modBus) {
         io.github.patiurco.apagavelas.beast.ApagavelasBeasts.register(modBus);
+        io.github.patiurco.apagavelas.fx.Fx.register(modBus);
+        io.github.patiurco.apagavelas.dodge.Dodge.register(modBus);
+        NeoForge.EVENT_BUS.addListener(this::keepSwallowed);
         ENTITIES.register(modBus);
         ITEMS.register(modBus);
         modBus.addListener(this::attributes);
@@ -107,6 +110,14 @@ public class ApagavelasMod {
         if (event.getTabKey() == CreativeModeTabs.SPAWN_EGGS) {
             event.accept(SPAWN_EGG.get());
             event.accept(CERERO_EGG.get());
+        }
+    }
+
+    /** Nadie sale del gusano agachándose. */
+    private void keepSwallowed(net.neoforged.neoforge.event.entity.EntityMountEvent event) {
+        if (event.isDismounting() && event.getEntityBeingMounted() instanceof io.github.patiurco.apagavelas.beast.Worm worm
+                && worm.holds(event.getEntityMounting())) {
+            event.setCanceled(true);
         }
     }
 

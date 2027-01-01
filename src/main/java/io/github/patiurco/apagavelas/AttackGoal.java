@@ -8,8 +8,6 @@ import net.minecraft.core.BlockPos;
 import net.minecraft.core.particles.ParticleTypes;
 import net.minecraft.server.level.ServerLevel;
 import net.minecraft.sounds.SoundEvents;
-import net.minecraft.world.effect.MobEffectInstance;
-import net.minecraft.world.effect.MobEffects;
 import net.minecraft.world.entity.LivingEntity;
 import net.minecraft.world.entity.ai.goal.Goal;
 import net.minecraft.world.level.block.Blocks;
@@ -235,7 +233,7 @@ public class AttackGoal extends Goal {
     private void blackout(LivingEntity target) {
         if (ticks == 20) {
             released = true;
-            target.addEffect(new MobEffectInstance(MobEffects.DARKNESS, 100, 0), mob);
+            io.github.patiurco.apagavelas.fx.Fx.afflict(target, io.github.patiurco.apagavelas.fx.Fx.GRIEF, 80, mob);
             snuffAround(target.blockPosition());
             burst(ParticleTypes.LARGE_SMOKE, mob.position(), 30);
             Vec3 look = Vec3.directionFromRotation(0.0F, target.getYRot());

@@ -4,8 +4,6 @@ import net.minecraft.core.particles.ItemParticleOption;
 import net.minecraft.core.particles.ParticleTypes;
 import net.minecraft.server.level.ServerLevel;
 import net.minecraft.sounds.SoundEvents;
-import net.minecraft.world.effect.MobEffectInstance;
-import net.minecraft.world.effect.MobEffects;
 import net.minecraft.world.entity.Entity;
 import net.minecraft.world.entity.EntityType;
 import net.minecraft.world.entity.LivingEntity;
@@ -42,7 +40,7 @@ public class WaxBlob extends ThrowableItemProjectile {
         super.onHitEntity(result);
         Entity target = result.getEntity();
         if (target.hurt(damageSources().thrown(this, getOwner()), 4.0F) && target instanceof LivingEntity living) {
-            living.addEffect(new MobEffectInstance(MobEffects.MOVEMENT_SLOWDOWN, 60, 1));
+            io.github.patiurco.apagavelas.fx.Fx.afflict(living, io.github.patiurco.apagavelas.fx.Fx.WAX, 60, this);
         }
     }
 
