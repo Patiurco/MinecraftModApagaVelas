@@ -1,33 +1,7 @@
-# Apagavelas
-Mod para Minecraft 1.21.1 (NeoForge 21.1.267). Añade una criatura de cuevas.
+# Torreón Helado (NeoForge 21.1.267 · Minecraft 1.21.1)
 
-## Historia
-Un cerero fundía velas con los nombres de los muertos. La noche en que se apagó la suya, no murió: ahora busca luz ajena para volver a encenderla.
-
-## Criaturas
-| | Aprendiz (Apagavelas) | El Cerero |
-|---|---|---|
-| Aparece | De noche, a cielo abierto | Bajo Y=0 |
-| Vida / armadura | 28 / 2 | 60 / 6 |
-| Ataques | Salto de mecha, cera hirviente | Salto del cirio, lluvia de cera, velorio, apagón |
-
-- **Salto:** corrige el rumbo en el aire; con escudo queda aturdido.
-- **Cera:** frena; se esquiva o se bloquea.
-- **Velorio:** apaga las velas a golpes antes de 3 segundos.
-- **Apagón:** aparece a tu espalda; gira y bloquea.
-
-Daño base (Normal; en Difícil x1.5): salto 6 / 8, cera 4, velorio 7, apagón 7. La dureza de armadura ignora 2% de tu protección por punto, hasta 15%.
-
-## Bestiario (1.3)
-**Esquiva:** tecla **R** (configurable en Controles). Medio segundo sin recibir golpes de criaturas.
-Toda criatura avisa 1.5 s al descubrirte, y ningún efecto se vuelve a aplicar hasta que descansas de él.
-
-| Criatura | Vive en | Ataques base | La mayor suma |
-|---|---|---|---|
-| Gusano / Devorador del Augurio | Desierto, badlands, cuevas | Brote, engullir (golpéalo desde dentro o pulsa R) | Sumidero, tormenta de arena |
-| Polilla / Matriarca del Luto | Bosque oscuro, llanuras | Vigila con un cono: picado, nube de luto | Reflejos, faro giratorio |
-| Sapo / Sumo Sapo Oráculo | Pantano, bosque, ríos, playas | Lengua (lanza tu objeto a ~20 bloques), aplastón | Croar, bilis |
-| Tejedora / Gran Tejedora del Velo | Bosques, jungla, taiga | Hilo atadura, salto (dos mordidas te atrapan) | Sellos en el suelo, nidada |
-
-## Descarga
-Pestaña **Actions** → ejecución más reciente en verde → artefacto `apagavelas-mod`.
+- **Torreón helado** en biomas nevados, habitado por el **Iceologer**. Búscalo con `/locate structure torreonhelado:torreon_helado`.
+- **Iceologer** (40 de vida): nube que te persigue y suelta carámbanos, invoca gólems helados, derrumba el techo a media vida y vuelve azules las ovejas rojas. Suelta el **báculo de hielo**.
+- **Gólem helado** (16 de vida): al morir su amo queda libre y ataca monstruos.
+- **Bolas de hielo**: 1 hielo azul = 4. El báculo las dispara; crecen y pegan más con la distancia, y tiran los carámbanos cercanos.
+- **Congelamiento** (encantamiento, I-II): libro en los cofres del torreón o mesa de encantamientos. Incompatible con Aspecto ígneo. El cuero o estar en llamas evitan la congelación.

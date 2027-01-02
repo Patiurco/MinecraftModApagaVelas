@@ -1,0 +1,6 @@
+{
+  "type": "neoforge:add_features",
+  "biomes": "#torreonhelado:helados",
+  "features": "torreonhelado:carambanos",
+  "step": "underground_decoration"
+}

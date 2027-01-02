@@ -1,0 +1,16 @@
+{
+  "block.torreonhelado.carambano": "Carámbano",
+  "item.torreonhelado.carambano": "Carámbano",
+  "item.torreonhelado.bola_de_hielo": "Bola de hielo",
+  "item.torreonhelado.baculo_de_hielo": "Báculo de hielo",
+  "item.torreonhelado.iceologer_spawn_egg": "Huevo generador de Iceologer",
+  "item.torreonhelado.golem_helado_spawn_egg": "Huevo generador de Gólem helado",
+  "entity.torreonhelado.iceologer": "Iceologer",
+  "entity.torreonhelado.golem_helado": "Gólem helado",
+  "entity.torreonhelado.bola_de_hielo": "Bola de hielo",
+  "entity.torreonhelado.carambano_cayendo": "Carámbano",
+  "entity.torreonhelado.nube_helada": "Nube helada",
+  "effect.torreonhelado.congelacion": "Congelación",
+  "enchantment.torreonhelado.frostbite": "Congelamiento",
+  "message.torreonhelado.no_ammo": "Necesitas bolas de hielo"
+}
