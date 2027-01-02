@@ -47,23 +47,24 @@ public class TorreonTests {
         return mob;
     }
 
-    @GameTest(template = "empty", timeoutTicks = 300)
+    @GameTest(template = "empty", batch = "nube", timeoutTicks = 300)
     public static void cloudIciclesHurt(GameTestHelper helper) {
         IronGolem target = dummy(helper);
         caster(helper, target, Iceologer.CLOUD);
         helper.succeedWhen(() -> helper.assertTrue(target.getHealth() < target.getMaxHealth(), "Sin daño de la nube"));
     }
 
-    @GameTest(template = "empty", timeoutTicks = 300)
+    @GameTest(template = "empty", batch = "golems", timeoutTicks = 300)
     public static void golemsAreFreedWhenMasterDies(GameTestHelper helper) {
         IronGolem target = dummy(helper);
         Iceologer mob = caster(helper, target, Iceologer.GOLEMS);
-        helper.runAtTickTime(100, () -> {
-            var golems = helper.getLevel().getEntitiesOfClass(IceGolem.class, mob.getBoundingBox().inflate(8));
-            helper.assertTrue(golems.size() >= 2 && golems.get(0).isEvil() && golems.get(0).getMaxHealth() == 16, "Gólems mal");
+        helper.succeedWhen(() -> {
+            var golems = helper.getLevel().getEntitiesOfClass(IceGolem.class, mob.getBoundingBox().inflate(8),
+                    g -> mob.getUUID().equals(g.master()));
+            helper.assertTrue(golems.size() >= 2, "Solo hay " + golems.size() + " gólems");
+            helper.assertTrue(golems.get(0).isEvil() && golems.get(0).getMaxHealth() == 16, "Gólem mal configurado");
             mob.kill();
             helper.assertTrue(golems.stream().noneMatch(IceGolem::isEvil), "No quedaron libres");
-            helper.succeed();
         });
     }
 
